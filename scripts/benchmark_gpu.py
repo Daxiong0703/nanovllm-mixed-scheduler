@@ -44,6 +44,12 @@ def main() -> None:  # pragma: no cover - requires a CUDA host
     parser.add_argument("--model", required=True)
     parser.add_argument("--scheduler", choices=("upstream", "adaptive"), required=True)
     parser.add_argument("--requests", type=int, default=100)
+    parser.add_argument(
+        "--warmup-requests",
+        type=int,
+        default=5,
+        help="Untimed requests used to initialize CUDA/Triton kernels before measurement",
+    )
     parser.add_argument("--seed", type=int, default=7)
     parser.add_argument("--max-model-len", type=int, default=4096)
     parser.add_argument("--max-num-batched-tokens", type=int, default=2048)
@@ -76,6 +82,32 @@ def main() -> None:  # pragma: no cover - requires a CUDA host
                 aging_tokens_per_step=64,
             ),
         )
+
+    if args.warmup_requests < 0:
+        raise SystemExit("--warmup-requests must be non-negative")
+    if args.warmup_requests:
+        warmup_workload = make_workload(args.warmup_requests, args.seed + 10_000)
+        warmup_rng = random.Random(args.seed + 10_000)
+        warmup_vocab_limit = min(10_000, llm.tokenizer.vocab_size - 1)
+        for row in warmup_workload:
+            prompt = [
+                warmup_rng.randint(1, warmup_vocab_limit)
+                for _ in range(int(row["prompt_tokens"]))
+            ]
+            params = SamplingParams(
+                temperature=1.0,
+                ignore_eos=True,
+                max_tokens=int(row["output_tokens"]),
+            )
+            llm.add_request(prompt, params)
+        while not llm.is_finished():
+            llm.step()
+        torch.cuda.synchronize()
+        used_after_warmup = len(llm.scheduler.block_manager.used_block_ids)
+        if used_after_warmup:
+            raise RuntimeError(
+                f"warmup leaked {used_after_warmup} KV blocks; refusing to measure"
+            )
 
     workload = make_workload(args.requests, args.seed)
     request_state: dict[int, dict[str, object]] = {}
@@ -137,6 +169,7 @@ def main() -> None:  # pragma: no cover - requires a CUDA host
                 "output_tokens": len(token_ns),
                 "ttft_ms": ttft_ms,
                 "mean_itl_ms": statistics.fmean(itl_ms) if itl_ms else None,
+                "itl_ms": itl_ms,
             }
         )
 
@@ -151,6 +184,10 @@ def main() -> None:  # pragma: no cover - requires a CUDA host
         "gpu": torch.cuda.get_device_name(0),
         "torch": torch.__version__,
         "model": args.model,
+        "warmup": {
+            "requests": args.warmup_requests,
+            "seed": args.seed + 10_000,
+        },
         "configuration": vars(args) | {"output": str(args.output)},
         "summary": {
             "requests": len(rows),

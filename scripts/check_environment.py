@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import importlib.metadata
 import importlib.util
 import json
 import os
@@ -46,9 +47,25 @@ def main() -> None:
         "git": command_version("git", ["--version"]),
     }
     packages = {}
-    for name in ("torch", "nanovllm", "pytest"):
-        spec = importlib.util.find_spec(name)
-        packages[name] = {"available": spec is not None}
+    package_names = {
+        "torch": "torch",
+        "nanovllm": "nano-vllm",
+        "transformers": "transformers",
+        "flash_attn": "flash-attn",
+        "triton": "triton",
+        "xxhash": "xxhash",
+        "pytest": "pytest",
+    }
+    for module_name, distribution_name in package_names.items():
+        spec = importlib.util.find_spec(module_name)
+        packages[module_name] = {"available": spec is not None}
+        if spec is not None:
+            try:
+                packages[module_name]["version"] = importlib.metadata.version(
+                    distribution_name
+                )
+            except importlib.metadata.PackageNotFoundError:
+                packages[module_name]["version"] = None
     if packages["torch"]["available"]:
         import torch
 
@@ -59,6 +76,15 @@ def main() -> None:
                 "cuda_version": torch.version.cuda,
             }
         )
+        if torch.cuda.is_available():
+            properties = torch.cuda.get_device_properties(0)
+            packages["torch"].update(
+                {
+                    "gpu_name": properties.name,
+                    "gpu_total_memory_bytes": properties.total_memory,
+                    "gpu_capability": list(torch.cuda.get_device_capability(0)),
+                }
+            )
 
     report = {
         "schema_version": 1,

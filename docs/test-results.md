@@ -1,6 +1,6 @@
 # 本地测试与实测记录
 
-日期：2026-11-16。机器与依赖的机器可读记录见 `reports/environment.json`。
+日期：2026-11-16。本地机器记录见 `reports/environment.json`；云端机器与完整依赖记录见 `artifacts/cloud-rtx4090-2026-11-16/reports/`。
 
 ## 正确性测试
 
@@ -38,4 +38,44 @@ python scripts/benchmark_control_plane.py --requests 250 --rounds 5
 
 ## GPU 数据
 
-尚无。原因是本机没有 NVIDIA GPU、CUDA 或可运行的 Nano-vLLM GPU 依赖。`scripts/benchmark_gpu.py` 已提供逐请求 TTFT、ITL、吞吐、CUDA Event 和 KV block/显存采集入口；只有云 GPU 实际运行后才更新本节。
+已完成两次冷启动冒烟运行和三组带独立预热的正式配对实验。下文先保留故障与冒烟过程，再给出正式结果；可重算汇总见 `docs/gpu-comparison.md`。
+
+云端环境实测：优云智算单卡 NVIDIA GeForce RTX 4090（24,564 MiB），Ubuntu 22.04，Python 3.10.16，PyTorch 2.7.0+cu126，CUDA Toolkit 12.6，Triton 3.3.0，FlashAttention 2.8.3，Nano-vLLM 0.2.0（提交 `bb823b3e06983d71485a8e1f23715ebd87d98ef8`）。`torch.cuda.is_available()` 为 `True`，核心包导入正常。
+
+首次模型初始化暴露了依赖下界不充分：Nano-vLLM 声明的 `transformers>=4.51.0` 在 4.51.3 中仍只有 `torch_dtype`，但锁定提交读取 `hf_config.dtype`，导致初始化在进入推理前失败。将 Transformers 固定为 4.57.3 后，Qwen3Config 的 `dtype` 实测为 `torch.float16`，兼容检查通过；失败尝试未产生性能数据。
+
+同一云端环境再次运行正确性测试，6/6 通过（0.003 秒）。这个耗时仅是 CPU 单元测试墙钟时间，不能作为 GPU 性能结论。
+
+`scripts/benchmark_gpu.py` 已采集逐请求 TTFT、ITL、吞吐、CUDA Event、KV block 与显存；正式实验对 upstream/adaptive 使用相同 seed 与负载交叉运行三组。
+
+### 上游调度器冒烟运行（非正式对比）
+
+Qwen3-0.6B、5 个请求、固定 seed 7、`max_model_len=2048`、`max_num_batched_tokens=2048`、`max_num_seqs=16` 的首次端到端运行成功：105 个输出 token，墙钟 9.993503 秒，10.506826 token/s；TTFT p50/p95 为 4700.505/4700.614 ms，ITL p50/p95 为 32.895/52.990 ms，PyTorch 峰值分配 22,152,696,832 bytes，KV block 峰值 10。
+
+这组数据包含明显的冷启动/懒编译尖峰：唯一 prefill step 为 4700.292 ms，decode 中另有一个 3735.531 ms 尖峰。因此它只证明模型、CUDA 内核、Nano-vLLM 与采集脚本端到端可运行，不作为 upstream/adaptive 性能结论。原始完整 JSON 已回收到 `artifacts/cloud-rtx4090-2026-11-16/reports/gpu-smoke-upstream.json`。
+
+### 自适应调度器冒烟运行（非正式对比）
+
+同样配置下，自适应调度器也完成 5 个请求和 105 个输出 token：墙钟 5.399796 秒，19.445178 token/s；TTFT p50/p95 为 1992.393/2260.576 ms，ITL p50/p95 为 33.011/70.115 ms，PyTorch 峰值分配 22,121,019,904 bytes，KV block 峰值 10。
+
+该轮仍包含冷启动/懒编译：首个 prefill step 为 1992.174 ms，decode 中有一个 1645.061 ms 尖峰。它证明自适应调度器能够接管真实引擎并完整回收资源，但不能与上一轮按 19.45/10.51 token/s 直接得出提升结论。基准脚本因此新增独立、非计时的预热负载，并在预热后检查已占用 KV blocks 必须为零；正式数据将使用新脚本交叉重复运行。
+
+### 正式交叉对照：第 1 组（seed 7）
+
+两种策略都完成 100 个请求和 2076 个输出 token，使用 5 个非计时预热请求；计时数据中不再出现秒级懒编译尖峰。相对 upstream，adaptive 的吞吐为 712.550 对 731.088 token/s（-2.54%），TTFT p50 为 123.787 对 401.898 ms（-69.20%），TTFT p95 为 878.312 对 686.501 ms（+27.94%），ITL p50 为 44.649 对 33.023 ms（+35.21%），ITL p95 为 69.622 对 73.628 ms（-5.44%），KV block 峰值为 148 对 189（-21.69%）。PyTorch 峰值分配增加 7,155,200 bytes（+0.03%），应视为近似持平。
+
+单组结果只说明当前策略把资源与延迟向短请求首 token 倾斜，同时牺牲部分中位 ITL 和尾部 TTFT；尚不能形成最终结论。第 2 组将反转运行顺序，第 3 组再次交叉，以降低次序和温度漂移影响。类别级差异将在回收原始 JSON 后按 long/short 分开计算。
+
+### 正式交叉对照：第 2 组（seed 17，反向顺序）
+
+两种策略都完成 100 个请求和 2055 个输出 token。相对 upstream，adaptive 的吞吐为 674.748 对 748.891 token/s（-9.90%），TTFT p50 为 124.444 对 392.277 ms（-68.28%），TTFT p95 为 891.307 对 668.248 ms（+33.38%），ITL p50 为 33.709 对 32.005 ms（+5.32%），ITL p95 为 68.971 对 45.197 ms（+52.60%），KV block 峰值为 139 对 194（-28.35%）。PyTorch 峰值分配增加 4,669,440 bytes（+0.02%），仍视为近似持平。
+
+第 2 组复现了 TTFT p50 大幅改善、吞吐略降到明显下降、TTFT p95 变差和 KV 峰值下降的方向；ITL p95 与第 1 组方向相反，因此不能声称尾部 ITL 改善。
+
+### 正式交叉对照：第 3 组（seed 27）及三组汇总
+
+第 3 组两种策略都完成 100 个请求和 2086 个输出 token。相对 upstream，adaptive 的吞吐为 675.009 对 735.141 token/s（-8.18%），TTFT p50 为 144.767 对 416.088 ms（-65.21%），TTFT p95 为 907.078 对 695.236 ms（+30.47%），ITL p50 为 39.853 对 32.655 ms（+22.04%），ITL p95 为 70.315 对 45.415 ms（+54.83%），KV block 峰值为 139 对 190（-26.84%）；显存仍近似持平。
+
+三组配对变化的算术平均（括号内为配对中位数）：吞吐 -6.87%（-8.18%），墙钟 +7.50%（+8.91%），TTFT p50 -67.56%（-68.28%），TTFT p95 +30.60%（+30.47%），ITL p50 +20.86%（+22.04%），ITL p95 +34.00%（+52.60%），KV block 峰值 -25.63%（-26.84%），PyTorch 峰值分配 +0.03%（+0.03%，视为持平）。
+
+可复现结论是：当前策略显著改善中位首 token 延迟并降低 KV block 峰值，但以较低吞吐、更差的尾部 TTFT 和更差的中位 ITL 为代价；ITL p95 仅一组改善、两组显著退化，不能声称改善。逐请求重算进一步确认：短请求 TTFT p50/p95 平均下降 84.48%/70.17%，长请求 TTFT p50/p95 平均上升 75.59%/57.82%。该结论仅适用于本页记录的单卡 RTX 4090、Qwen3-0.6B、100 请求合成混合负载与参数配置。

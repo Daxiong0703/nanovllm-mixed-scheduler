@@ -7,7 +7,7 @@ name = "nanovllm-mixed-scheduler"
 version = "0.1.0"
 description = "Adaptive phase scheduler and reproducible mixed-workload benchmarks for Nano-vLLM"
 requires-python = ">=3.10"
-license = {text = "MIT"}
+license = "MIT"
 authors = [{name = "Internship Project"}]
 dependencies = []
 

@@ -1,4 +1,7 @@
-# Install the CUDA-specific PyTorch wheel first on the target GPU host.
-# This direct reference locks Nano-vLLM source; the complete resolved GPU
-# environment will be frozen only after a successful real-host installation.
+# Install the CUDA-specific PyTorch wheel first. The FlashAttention wheel below
+# is the exact Linux x86_64 / CPython 3.10 / CUDA 12 / PyTorch 2.7 artifact used
+# by the recorded RTX 4090 run.
+transformers==4.57.3
+xxhash==4.1.0
+flash_attn @ https://github.com/Dao-AILab/flash-attention/releases/download/v2.8.3/flash_attn-2.8.3%2Bcu12torch2.7cxx11abiTRUE-cp310-cp310-linux_x86_64.whl#sha256=ce91e246f21d61ad66b1a7555340dbaa28e4aa86edcf00c18f0837422939b529
 nano-vllm @ git+https://github.com/GeeeekExplorer/nano-vllm.git@bb823b3e06983d71485a8e1f23715ebd87d98ef8
