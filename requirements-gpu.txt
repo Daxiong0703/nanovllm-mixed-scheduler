@@ -1,0 +1,4 @@
+# Install the CUDA-specific PyTorch wheel first on the target GPU host.
+# This direct reference locks Nano-vLLM source; the complete resolved GPU
+# environment will be frozen only after a successful real-host installation.
+nano-vllm @ git+https://github.com/GeeeekExplorer/nano-vllm.git@bb823b3e06983d71485a8e1f23715ebd87d98ef8

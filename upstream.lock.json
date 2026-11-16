@@ -1,0 +1,8 @@
+{
+  "repository": "https://github.com/GeeeekExplorer/nano-vllm.git",
+  "branch": "main",
+  "commit": "bb823b3e06983d71485a8e1f23715ebd87d98ef8",
+  "resolved_at": "2026-11-16",
+  "license": "MIT",
+  "notes": "The integration and reference scheduler target this exact upstream revision."
+}

@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nanovllm-mixed-scheduler"
+version = "0.1.0"
+description = "Adaptive phase scheduler and reproducible mixed-workload benchmarks for Nano-vLLM"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+authors = [{name = "Internship Project"}]
+dependencies = []
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,203 @@
+{
+  "schema_version": 1,
+  "measured_at": "2026-11-16T11:05:04.945211+00:00",
+  "measurement_scope": "CPU control-plane scheduling only; no model or GPU inference",
+  "upstream_commit": "bb823b3e06983d71485a8e1f23715ebd87d98ef8",
+  "environment": {
+    "platform": "Windows-10-10.0.26200-SP0",
+    "python": "3.11.9 (tags/v3.11.9:de54cf5, Apr  2 2024, 10:12:12) [MSC v.1938 64 bit (AMD64)]",
+    "processor": "AMD64 Family 25 Model 116 Stepping 1, AuthenticAMD",
+    "logical_cpus": 16
+  },
+  "configuration": {
+    "requests": 250,
+    "rounds": 5,
+    "mix": "4 short requests for every 1 long request",
+    "short": "prompt 32-80, output 16 tokens",
+    "long": "prompt 1024-1536, output 64 tokens",
+    "max_num_batched_tokens": 512,
+    "max_num_seqs": 64
+  },
+  "runs": [
+    {
+      "scheduler": "upstream",
+      "requests": 250,
+      "steps": 305,
+      "elapsed_ms": 8.2924,
+      "schedule_us": {
+        "mean": 15.68,
+        "p50": 9.2,
+        "p95": 37.5,
+        "p99": 73.0,
+        "max": 156.4
+      },
+      "postprocess_us": {
+        "mean": 11.089180327868853,
+        "p95": 29.4
+      },
+      "round": 1
+    },
+    {
+      "scheduler": "adaptive",
+      "requests": 250,
+      "steps": 358,
+      "elapsed_ms": 46.2814,
+      "schedule_us": {
+        "mean": 116.94469273743017,
+        "p50": 24.3,
+        "p95": 516.2,
+        "p99": 1818.1,
+        "max": 4581.5
+      },
+      "postprocess_us": {
+        "mean": 11.82513966480447,
+        "p95": 36.3
+      },
+      "round": 1
+    },
+    {
+      "scheduler": "upstream",
+      "requests": 250,
+      "steps": 305,
+      "elapsed_ms": 10.4473,
+      "schedule_us": {
+        "mean": 19.213442622950822,
+        "p50": 12.3,
+        "p95": 52.1,
+        "p99": 111.8,
+        "max": 212.9
+      },
+      "postprocess_us": {
+        "mean": 14.465901639344262,
+        "p95": 42.1
+      },
+      "round": 2
+    },
+    {
+      "scheduler": "adaptive",
+      "requests": 250,
+      "steps": 358,
+      "elapsed_ms": 49.1095,
+      "schedule_us": {
+        "mean": 122.03603351955307,
+        "p50": 29.2,
+        "p95": 485.4,
+        "p99": 1951.6,
+        "max": 3949.4
+      },
+      "postprocess_us": {
+        "mean": 14.537150837988827,
+        "p95": 37.9
+      },
+      "round": 2
+    },
+    {
+      "scheduler": "upstream",
+      "requests": 250,
+      "steps": 305,
+      "elapsed_ms": 8.8715,
+      "schedule_us": {
+        "mean": 15.955081967213115,
+        "p50": 9.0,
+        "p95": 47.1,
+        "p99": 64.9,
+        "max": 252.5
+      },
+      "postprocess_us": {
+        "mean": 12.64295081967213,
+        "p95": 42.1
+      },
+      "round": 3
+    },
+    {
+      "scheduler": "adaptive",
+      "requests": 250,
+      "steps": 358,
+      "elapsed_ms": 48.7079,
+      "schedule_us": {
+        "mean": 120.2522346368715,
+        "p50": 33.9,
+        "p95": 558.7,
+        "p99": 1804.3,
+        "max": 3357.8
+      },
+      "postprocess_us": {
+        "mean": 14.887150837988827,
+        "p95": 36.6
+      },
+      "round": 3
+    },
+    {
+      "scheduler": "upstream",
+      "requests": 250,
+      "steps": 305,
+      "elapsed_ms": 9.5771,
+      "schedule_us": {
+        "mean": 16.751475409836065,
+        "p50": 9.5,
+        "p95": 50.4,
+        "p99": 72.4,
+        "max": 219.5
+      },
+      "postprocess_us": {
+        "mean": 14.165573770491802,
+        "p95": 41.0
+      },
+      "round": 4
+    },
+    {
+      "scheduler": "adaptive",
+      "requests": 250,
+      "steps": 358,
+      "elapsed_ms": 45.4368,
+      "schedule_us": {
+        "mean": 113.72374301675978,
+        "p50": 28.6,
+        "p95": 426.9,
+        "p99": 1599.2,
+        "max": 3552.6
+      },
+      "postprocess_us": {
+        "mean": 12.639664804469273,
+        "p95": 36.3
+      },
+      "round": 4
+    },
+    {
+      "scheduler": "upstream",
+      "requests": 250,
+      "steps": 305,
+      "elapsed_ms": 9.054,
+      "schedule_us": {
+        "mean": 16.41672131147541,
+        "p50": 9.2,
+        "p95": 45.3,
+        "p99": 77.2,
+        "max": 176.2
+      },
+      "postprocess_us": {
+        "mean": 12.794098360655738,
+        "p95": 42.4
+      },
+      "round": 5
+    },
+    {
+      "scheduler": "adaptive",
+      "requests": 250,
+      "steps": 358,
+      "elapsed_ms": 45.5951,
+      "schedule_us": {
+        "mean": 114.8231843575419,
+        "p50": 24.1,
+        "p95": 502.5,
+        "p99": 1865.8,
+        "max": 3562.2
+      },
+      "postprocess_us": {
+        "mean": 11.99608938547486,
+        "p95": 31.9
+      },
+      "round": 5
+    }
+  ]
+}
