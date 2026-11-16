@@ -13,6 +13,25 @@
 | 预算上限 | 50 元；达到 45 元强制停止并复盘 |
 | 存储 | 先使用平台免费盘，不主动扩容 |
 
+## 售罄时的替代顺序
+
+4090 是优选而不是硬要求。库存不足时按下面顺序选择，并保证 upstream 与 adaptive 的全部正式对照都在同一张卡、同一实例配置上完成：
+
+1. **RTX 3090 24GB**：首选替代。与 4090 显存相同，属于 FlashAttention-2 官方支持的 Ampere 架构。极智算公开参考价 1.45 元/小时。
+2. **RTX 4090D 24GB**：按 4090 同类处理；只有结算价不高于 2.00 元/小时时选择。
+3. **RTX A5000 24GB / A10 24GB**：显存充足、Ampere 架构；只有按量价不高于 2.00 元/小时时选择。
+4. **RTX A4000 16GB**：可用于 Qwen3-0.6B，但要降低 `max_num_batched_tokens`、并发和 KV Cache 压力；适合作为最后的低价备选。
+
+不选 T4、RTX 2080 等 Turing 卡，因为当前 FlashAttention-2 CUDA 主线要求 Ampere、Ada 或 Hopper；Turing 需要另一套实现，会增加与项目目标无关的环境工作。不选 AMD 或昇腾卡，因为当前锁定的 Nano-vLLM 上游是 CUDA/NCCL 路线。
+
+如果原平台所有合适卡都售罄，可查看其他国内按量平台。调研时一速算公开价格页显示 RTX 3090 24GB 为 1.50 元/小时并标注有货；下单前仍须核对实时库存、CUDA 镜像、磁盘和计费规则。
+
+来源：
+
+- <https://github.com/Dao-AILab/flash-attention#nvidia-cuda-support>
+- <https://www.nvidia.cn/content/dam/en-zz/Solutions/design-visualization/quadro-product-literature/proviz-print-nvidia-rtx-a5000-datasheet-a4-nvidia-1609472-r8-web_zhCN.pdf>
+- <https://www.yissou.com/pricing>
+
 ## 价格依据
 
 极智算官方页面在调研时列出：
