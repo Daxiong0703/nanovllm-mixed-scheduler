@@ -24,13 +24,38 @@
 
 不选 T4、RTX 2080 等 Turing 卡，因为当前 FlashAttention-2 CUDA 主线要求 Ampere、Ada 或 Hopper；Turing 需要另一套实现，会增加与项目目标无关的环境工作。不选 AMD 或昇腾卡，因为当前锁定的 Nano-vLLM 上游是 CUDA/NCCL 路线。
 
-如果原平台所有合适卡都售罄，可查看其他国内按量平台。调研时一速算公开价格页显示 RTX 3090 24GB 为 1.50 元/小时并标注有货；下单前仍须核对实时库存、CUDA 镜像、磁盘和计费规则。
+如果原平台所有合适卡都售罄，可查看其他国内按量平台。所有候选都须在登录后的控制台核对实时库存、CUDA 镜像、磁盘和最终计费规则。
 
 来源：
 
 - <https://github.com/Dao-AILab/flash-attention#nvidia-cuda-support>
 - <https://www.nvidia.cn/content/dam/en-zz/Solutions/design-visualization/quadro-product-literature/proviz-print-nvidia-rtx-a5000-datasheet-a4-nvidia-1609472-r8-web_zhCN.pdf>
 - <https://www.yissou.com/pricing>
+
+## 其他平台调研
+
+当极智算和 AutoDL 库存不足时，按下面顺序检查登录后控制台。网页公开价格不是库存承诺。
+
+| 顺序 | 平台 | 公开候选与按量价 | 选择理由 | 注意事项 |
+|---:|---|---|---|---|
+| 1 | 优云智算 | RTX 3090 24GB：1.19 元/时 | UCloud 旗下；文档明确提供 CUDA/PyTorch 基础镜像、按小时使用和无卡模式 | 控制台确认 CUDA 12 镜像与实时库存 |
+| 2 | 矩池云 | RTX 3090 24GB：最低 1.29 元/时；RTX 4090 24GB：最低 1.54 元/时 | 按分钟计费；公开配置含 150GB/200GB 磁盘 | “最低价”可能与具体节点不同；停止并释放才结束实时计费 |
+| 3 | 算家云 | RTX 3090 24GB：约 1.20 元/时；4090/4090D 公开价更低 | 国内按量平台，公开提供 3090、4090、4090D | 价格、区域和活动差异较大，必须看结算页 |
+| 4 | 恒源云 | RTX 3090 24GB：约 1.71 元/时 | 有清晰的选卡文档和按量方案 | 价格高于前三项，仅作库存兜底 |
+
+公开来源：
+
+- 优云智算价格：<https://compshare.cn/price-list>
+- 优云智算平台与镜像：<https://compshare.cn/docs/overview/platform/introduce>
+- 优云智算无卡模式：<https://compshare.cn/docs/overview/announcement/update-gpu>
+- 矩池云首页：<https://www.matgo.cn/>
+- 矩池云计费：<https://matgo.cn/supports/reference/faqs/>
+- 算家云首页：<https://suanjiayun.com/>
+- 恒源云选卡文档：<https://gpushare.com/docs/getting-started/car/>
+
+一速算的公开页面在本次调研中出现矛盾：价格页把 3090/4090 标为“有货”，首页却同时显示缺货，因此不把它作为优先推荐；只有登录控制台确认实例可创建后才使用。
+
+按 20 GPU 小时估算：优云智算 3090 约 23.80 元，矩池云 3090 约 25.80 元，恒源云 3090 约 34.20 元，仍均在 50 元硬上限内。任何候选结算价超过 2 元/小时都先放弃，避免为小模型实验支付不必要溢价。
 
 ## 价格依据
 
