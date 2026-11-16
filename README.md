@@ -64,3 +64,4 @@ python scripts/benchmark_gpu.py \
 
 更完整说明见 [架构与算法边界](docs/architecture.md) 与 [实现进度与限制](docs/progress.md)。
 本机实际执行结果见 [本地测试与实测记录](docs/test-results.md)。
+云 GPU 选型、分阶段费用和强制停止条件见 [云 GPU 预算](docs/gpu-budget.md)。
