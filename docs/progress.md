@@ -1,6 +1,6 @@
 # 实现进度与限制
 
-更新日期：2026-11-16（Asia/Shanghai）。
+更新日期：2026-11-20（Asia/Shanghai）。
 
 ## 已完成
 
@@ -21,6 +21,8 @@
 - [x] 增加非计时预热和预热后 KV block 泄漏检查，排除首次懒编译尖峰。
 - [x] 使用 seed 7/17/27 完成三组交叉顺序 GPU 配对实验；每组请求数和输出 token 数严格一致。
 - [x] 回收逐请求原始 JSON、云端环境和完整依赖快照，并完成 long/short 分类重算。
+- [x] 固化已实测的 `latency` 档，并增加更强 aging 的 `balanced` 候选、CLI 入口和确定性公平性测试。
+- [x] 当前代码本机测试 10/10 通过；新增用例验证两个策略档显式区分、`balanced` 更早提升老化长请求，以及分析器拒绝混合不同策略档。
 
 ## 当前环境限制
 
@@ -31,10 +33,10 @@
 | Python | 3.11.9 | 满足 Nano-vLLM 声明的 Python 范围 |
 | PyTorch | 2.11.0+cpu | 只能跑 CPU 测试，不能加载 Nano-vLLM CUDA runner |
 | NVIDIA/CUDA | `nvidia-smi`、`nvcc` 均不存在 | 不能产生真实 TTFT/ITL/吞吐/显存结论 |
-| Docker | 未安装 | 项目二暂不能本机 Compose 联调 |
-| Java/Maven/Gradle | 未安装 | 项目二 Spring Boot 暂不能本机构建 |
-| MySQL/Redis/RabbitMQ | 未安装 | 项目二依赖服务暂不能本机联调 |
-| WSL | 未安装发行版 | 当前不能用本地 Linux CUDA/容器路线 |
+| Docker | Engine 29.9.3 / Compose 5.7.0 可用 | 可运行项目二；本机仍没有 NVIDIA CUDA 设备 |
+| Java/Maven | JDK 21.0.9 / Maven 3.10.1 可用 | 不影响项目一，可构建项目二控制面 |
+| MySQL/Redis/RabbitMQ | 已通过 Compose 实际运行 | 不影响项目一 |
+| WSL | WSL2 / Linux 容器后端可用 | 可运行普通容器，不能替代缺失的本机 NVIDIA GPU |
 
 ### 已完成的云端测试环境
 
@@ -50,10 +52,9 @@
 
 ## 待完成
 
-- [ ] 基于实测取舍决定是否增加“balanced”策略档位并进行一轮新的 GPU 配对复测；未复测前不填写任何收益数字。
+- [ ] 在新的 GPU 配对中复测 `balanced` 候选；未复测前不填写任何收益数字。
 - [ ] 完成用户讲解与修改练习后再整理简历表述。
 
-## 需要用户决策（不阻塞本地实现）
+## 可选后续决策（不阻塞两个项目交付）
 
-1. 项目一是否追加一次 balanced 策略 GPU 复测；当前 latency 策略已经有完整诚实结论，追加测试只用于改善长请求公平性。
-2. 是否允许安装 Docker Desktop 与 JDK 21；这会影响项目二本机联调路线。
+1. 项目一是否追加一次 `balanced` 策略 GPU 复测；当前 `latency` 策略已经有完整诚实结论，追加测试只用于评价更强公平性取舍。

@@ -4,6 +4,8 @@
 
 当前状态：**核心调度代码、CPU 测试和 RTX 4090 三组 GPU 配对实验均已完成。** 当前策略是面向短请求 TTFT 的明确取舍：短请求 TTFT p50 平均下降 84.48%、KV block 峰值平均下降 25.63%，同时整体吞吐平均下降 6.87%，长请求 TTFT p95 平均上升 57.82%。所有数字都由仓库内原始 JSON 重算得到，不宣称全面提升或统计显著性。
 
+仓库提供两个显式策略档位：`latency` 是上述 RTX 4090 实测使用的配置；`balanced` 通过更强 aging 更早提升长请求优先级，目前只有确定性调度测试，**尚无 GPU 性能结论**。
+
 ## 目录
 
 ```text
@@ -55,6 +57,7 @@ python scripts/benchmark_gpu.py \
 python scripts/benchmark_gpu.py \
   --model /models/Qwen3-0.6B \
   --scheduler adaptive \
+  --adaptive-preset latency \
   --requests 100 \
   --warmup-requests 5 \
   --seed 7 \
@@ -73,6 +76,9 @@ python scripts/analyze_gpu_results.py \
 ```
 
 完整数字与解释边界见 [GPU 配对对照分析](docs/gpu-comparison.md)。
+
+如需复测 `balanced` 候选，把两条配对命令都加上
+`--adaptive-preset balanced`，并把输出放入独立目录（例如 `reports/balanced/`）；该参数对 upstream 不生效，只用于固定配对实验标签。分析脚本会拒绝把不同策略档位混入同一份汇总。必须完成同机、同 trace、同 seed 的新配对后，才能评价该档位。
 
 ## 讲解抓手
 

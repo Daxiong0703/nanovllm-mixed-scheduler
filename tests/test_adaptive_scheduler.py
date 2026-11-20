@@ -7,7 +7,7 @@ from pathlib import Path
 PROJECT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT / "src"))
 
-from nv_scheduler import AdaptivePhaseScheduler, PolicyConfig
+from nv_scheduler import AdaptivePhaseScheduler, PolicyConfig, policy_for_preset
 from nv_scheduler.integration import replace_scheduler
 from nv_scheduler.synthetic import (
     SyntheticBlockManager,
@@ -34,6 +34,37 @@ def make_scheduler(
 
 
 class AdaptiveSchedulerTests(unittest.TestCase):
+    def test_named_policy_presets_are_explicit_and_distinct(self) -> None:
+        latency = policy_for_preset("latency", max_num_batched_tokens=256)
+        balanced = policy_for_preset("balanced", max_num_batched_tokens=256)
+
+        self.assertEqual(256, latency.prefill_chunk_tokens)
+        self.assertEqual(256, balanced.prefill_chunk_tokens)
+        self.assertGreater(
+            balanced.aging_tokens_per_step,
+            latency.aging_tokens_per_step,
+        )
+        with self.assertRaisesRegex(ValueError, "unknown policy preset"):
+            policy_for_preset("fastest")
+
+    def test_balanced_preset_promotes_an_aged_long_request_sooner(self) -> None:
+        def admission_step(preset: str) -> int:
+            scheduler = make_scheduler(
+                max_tokens=16,
+                policy=policy_for_preset(preset, max_num_batched_tokens=16),
+            )
+            long_seq = SyntheticSequence(256, 1)
+            scheduler.add(long_seq)
+            for step in range(10):
+                scheduler.add(SyntheticSequence(16, 1))
+                seqs, is_prefill = scheduler.schedule()
+                if long_seq in seqs:
+                    return step
+                scheduler.postprocess(seqs, [2] * len(seqs), is_prefill)
+            self.fail(f"{preset} did not admit the long request")
+
+        self.assertLess(admission_step("balanced"), admission_step("latency"))
+
     def test_replaces_only_an_idle_compatible_engine(self) -> None:
         config = SyntheticConfig()
         original = type("Original", (), {})()

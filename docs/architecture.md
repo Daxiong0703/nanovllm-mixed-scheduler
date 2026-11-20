@@ -48,3 +48,5 @@
 这与机制一致：短剩余优先让 80 个短 prompt 更早完成 prefill，20 个长 prompt 依靠 aging 最终获得进展，但首 token 被推后。长请求的“每请求平均 ITL”反而略有改善，说明主要代价集中在进入 decode 之前，而不是进入 decode 之后；整体 token 级 ITL 与每请求平均 ITL 的统计口径不同，不能混为一谈。
 
 因此默认实现应描述为 `latency-oriented`。如果产品 SLO 要求约束长请求 TTFT，需要提高 aging 强度或增加长请求 prefill 配额，并重新做相同配对 GPU 实验；在实测前不能宣称 balanced 档位有效。
+
+代码中的 `balanced` 候选只把 `aging_tokens_per_step` 从 64 提高到 256，其他阶段边界保持不变。CPU 测试能证明它在持续短请求压力下更早提升老化长请求，但不能证明真实 TTFT、ITL 或吞吐改善；这些仍需 GPU 配对实验。

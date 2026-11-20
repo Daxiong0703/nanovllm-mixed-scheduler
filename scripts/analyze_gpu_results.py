@@ -9,6 +9,7 @@ from typing import Any
 
 
 FORMAL_REPORT = re.compile(r"gpu-(upstream|adaptive)-seed(\d+)-run(\d+)\.json$")
+KNOWN_ADAPTIVE_PRESETS = {"latency", "balanced"}
 SUMMARY_METRICS = {
     "throughput_tokens_per_s": "output_tokens_per_s",
     "elapsed_s": "elapsed_s",
@@ -32,6 +33,15 @@ def percent_change(baseline: float, candidate: float) -> float:
     if baseline == 0:
         raise ValueError("cannot calculate percentage change from zero")
     return (candidate / baseline - 1.0) * 100.0
+
+
+def adaptive_preset(report: dict[str, Any]) -> str:
+    # Reports captured before named presets were added used the exact latency
+    # configuration, so the backward-compatible label is deterministic.
+    preset = str(report.get("configuration", {}).get("adaptive_preset", "latency"))
+    if preset not in KNOWN_ADAPTIVE_PRESETS:
+        raise ValueError(f"unknown adaptive preset in report: {preset!r}")
+    return preset
 
 
 def request_class_metrics(report: dict[str, Any]) -> dict[str, dict[str, float | int]]:
@@ -65,11 +75,14 @@ def request_class_metrics(report: dict[str, Any]) -> dict[str, dict[str, float |
 
 
 def validate_pair(upstream: dict[str, Any], adaptive: dict[str, Any]) -> None:
+    adaptive_preset(adaptive)
     for key in ("upstream_commit", "gpu", "torch", "model"):
         if upstream[key] != adaptive[key]:
             raise ValueError(f"pair mismatch for {key}: {upstream[key]!r} != {adaptive[key]!r}")
 
-    ignored_configuration = {"scheduler", "output"}
+    # The adaptive preset has no effect on the upstream baseline, so it is
+    # intentionally excluded from the shared-workload equality check.
+    ignored_configuration = {"scheduler", "adaptive_preset", "output"}
     upstream_config = {
         key: value
         for key, value in upstream["configuration"].items()
@@ -125,6 +138,12 @@ def load_pairs(input_dir: Path) -> list[dict[str, Any]]:
         )
     if not pairs:
         raise ValueError(f"no formal paired reports found under {input_dir}")
+    presets = {adaptive_preset(pair["adaptive"]) for pair in pairs}
+    if len(presets) != 1:
+        raise ValueError(
+            "cannot aggregate different adaptive presets: "
+            + ", ".join(sorted(presets))
+        )
     return pairs
 
 
@@ -220,6 +239,7 @@ def analyze(pairs: list[dict[str, Any]]) -> dict[str, Any]:
             "torch": first["torch"],
             "model": first["model"],
             "upstream_commit": first["upstream_commit"],
+            "adaptive_preset": adaptive_preset(pairs[0]["adaptive"]),
         },
         "pair_count": len(pair_rows),
         "pairs": pair_rows,
@@ -241,6 +261,7 @@ def render_markdown(result: dict[str, Any]) -> str:
         "# GPU 配对对照分析",
         "",
         f"原始数据：{result['pair_count']} 组 upstream/adaptive 配对运行。",
+        f"自适应策略档位：`{result['environment']['adaptive_preset']}`。",
         "",
         "## 整体指标",
         "",

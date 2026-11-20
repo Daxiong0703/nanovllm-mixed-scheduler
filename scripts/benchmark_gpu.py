@@ -6,6 +6,7 @@ import random
 import statistics
 import sys
 import time
+from dataclasses import asdict
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -13,7 +14,7 @@ PROJECT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT / "src"))
 
 from nv_scheduler.integration import replace_scheduler
-from nv_scheduler.policy import PolicyConfig
+from nv_scheduler.policy import POLICY_PRESETS, policy_for_preset
 
 
 def percentile(values: list[float], q: float) -> float | None:
@@ -43,6 +44,15 @@ def main() -> None:  # pragma: no cover - requires a CUDA host
     parser = argparse.ArgumentParser(description="Real Nano-vLLM GPU benchmark")
     parser.add_argument("--model", required=True)
     parser.add_argument("--scheduler", choices=("upstream", "adaptive"), required=True)
+    parser.add_argument(
+        "--adaptive-preset",
+        choices=POLICY_PRESETS,
+        default="latency",
+        help=(
+            "Adaptive policy preset. 'latency' reproduces the recorded RTX 4090 "
+            "configuration; 'balanced' is an unbenchmarked stronger-aging candidate."
+        ),
+    )
     parser.add_argument("--requests", type=int, default=100)
     parser.add_argument(
         "--warmup-requests",
@@ -72,15 +82,15 @@ def main() -> None:  # pragma: no cover - requires a CUDA host
         max_num_batched_tokens=args.max_num_batched_tokens,
         max_num_seqs=args.max_num_seqs,
     )
+    adaptive_policy = None
     if args.scheduler == "adaptive":
+        adaptive_policy = policy_for_preset(
+            args.adaptive_preset,
+            max_num_batched_tokens=args.max_num_batched_tokens,
+        )
         replace_scheduler(
             llm,
-            PolicyConfig(
-                prefill_chunk_tokens=min(512, args.max_num_batched_tokens),
-                max_consecutive_prefill_steps=1,
-                short_request_tokens=512,
-                aging_tokens_per_step=64,
-            ),
+            adaptive_policy,
         )
 
     if args.warmup_requests < 0:
@@ -184,6 +194,9 @@ def main() -> None:  # pragma: no cover - requires a CUDA host
         "gpu": torch.cuda.get_device_name(0),
         "torch": torch.__version__,
         "model": args.model,
+        "adaptive_policy": (
+            asdict(adaptive_policy) if adaptive_policy is not None else None
+        ),
         "warmup": {
             "requests": args.warmup_requests,
             "seed": args.seed + 10_000,
