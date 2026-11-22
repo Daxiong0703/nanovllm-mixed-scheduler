@@ -50,3 +50,11 @@
 因此默认实现应描述为 `latency-oriented`。如果产品 SLO 要求约束长请求 TTFT，需要提高 aging 强度或增加长请求 prefill 配额，并重新做相同配对 GPU 实验；在实测前不能宣称 balanced 档位有效。
 
 代码中的 `balanced` 候选只把 `aging_tokens_per_step` 从 64 提高到 256，其他阶段边界保持不变。CPU 测试能证明它在持续短请求压力下更早提升老化长请求，但不能证明真实 TTFT、ITL 或吞吐改善；这些仍需 GPU 配对实验。
+
+## 6. 服务化集成边界
+
+`service_runtime.py` 在单个 Nano-vLLM 引擎外增加串行访问边界：同一批 prompts 一次性进入 scheduler，逐步调用 `step()` 并记录每条 sequence 的首 token 和后续 token 时间。`service.py` 只负责 HTTP 校验、可选 Bearer 鉴权和进程内互斥，不改变调度器算法。
+
+切换策略前必须同时满足 `waiting`、`running` 为空且 `used_block_ids` 为零。`latency` 与 `balanced` 通过 `replace_scheduler` 复用同一 BlockManager；返回 `upstream` 时恢复启动时保存的原调度器。每批结束再次检查 KV blocks 为零，发现泄漏直接失败，不带病处理下一批。
+
+服务返回的 TTFT/ITL 是服务进程内部的 token 观察时间，不包含调用方到服务的网络往返、RabbitMQ 排队和控制面耗时。项目二会把这些运行指标保存在任务结果中；端到端平台延迟仍需另行测量，两个口径不能混用。

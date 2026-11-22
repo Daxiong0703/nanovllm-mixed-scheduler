@@ -2,7 +2,7 @@
 
 本项目针对 Nano-vLLM 在长 prompt、短 prompt 与正在 decode 的请求共同存在时的调度问题，实现一个与当前上游接口兼容的自适应分阶段调度器，并提供 CPU 正确性测试、控制面实测和真实 GPU 基准脚本。
 
-当前状态：**核心调度代码、CPU 测试和 RTX 4090 三组 GPU 配对实验均已完成。** 当前策略是面向短请求 TTFT 的明确取舍：短请求 TTFT p50 平均下降 84.48%、KV block 峰值平均下降 25.63%，同时整体吞吐平均下降 6.87%，长请求 TTFT p95 平均上升 57.82%。所有数字都由仓库内原始 JSON 重算得到，不宣称全面提升或统计显著性。
+当前状态：**核心调度代码、CPU 测试和 RTX 4090 三组 GPU 配对实验均已完成，并已提供供项目二调用的批量推理 HTTP 服务。** 当前策略是面向短请求 TTFT 的明确取舍：短请求 TTFT p50 平均下降 84.48%、KV block 峰值平均下降 25.63%，同时整体吞吐平均下降 6.87%，长请求 TTFT p95 平均上升 57.82%。所有数字都由仓库内原始 JSON 重算得到，不宣称全面提升或统计显著性。
 
 仓库提供两个显式策略档位：`latency` 是上述 RTX 4090 实测使用的配置；`balanced` 通过更强 aging 更早提升长请求优先级，目前只有确定性调度测试，**尚无 GPU 性能结论**。
 
@@ -15,12 +15,16 @@ src/nv_scheduler/
   policy.py               策略参数与事件结构
   reference_scheduler.py  锁定上游的 CPU 对照实现
   synthetic.py            CPU 状态/KV block 测试替身
+  service_runtime.py      串行 GPU 引擎、策略切换和逐请求运行指标
+  service.py              FastAPI 批量推理接口与可选 Bearer 鉴权
 scripts/
   benchmark_control_plane.py  本机真实控制面耗时
   benchmark_gpu.py            云 GPU 端到端 TTFT/ITL/吞吐/显存
   analyze_gpu_results.py      校验配对并重算整体/长短请求指标
+  serve.py                    启动 GPU 推理服务
 tests/
   test_adaptive_scheduler.py  正确性与进度保证
+  test_service_runtime.py     无 GPU 的服务运行时与策略切换测试
 docs/
   architecture.md            架构、算法和诚实边界
   gpu-comparison.md           三组真实 GPU 配对分析
@@ -76,6 +80,25 @@ python scripts/analyze_gpu_results.py \
 ```
 
 完整数字与解释边界见 [GPU 配对对照分析](docs/gpu-comparison.md)。
+
+## 作为项目二的 GPU 推理服务
+
+在已安装锁定 Nano-vLLM、PyTorch 与 CUDA 的 Linux GPU 环境中：
+
+```bash
+python -m pip install -e ".[service]"
+export NANOVLLM_SERVICE_API_KEY=replace-with-a-random-token
+python scripts/serve.py \
+  --model /workspace/models/Qwen3-0.6B \
+  --port 8001 \
+  --max-model-len 2048 \
+  --max-num-batched-tokens 2048 \
+  --max-num-seqs 128
+```
+
+服务暴露 `GET /health/ready` 和 `POST /v1/generate-batch`。每批请求在一个引擎内共同调度，可选择 `upstream`、`latency` 或 `balanced`，返回每条请求的 TTFT、平均 ITL、总耗时、输入/输出 token 数与批次 KV block 峰值。策略只会在引擎空闲且 KV blocks 全部释放时切换，请求通过进程内锁串行进入 GPU 引擎。
+
+该服务的契约、策略切换与资源不变量已通过 CPU 替身测试；本轮没有重新租 GPU 运行常驻 HTTP 服务，所以服务化链路暂时不能新增任何 GPU 性能结论。既有性能数字仍只来自 `artifacts/cloud-rtx4090-2026-11-16/` 中的配对实验。
 
 如需复测 `balanced` 候选，把两条配对命令都加上
 `--adaptive-preset balanced`，并把输出放入独立目录（例如 `reports/balanced/`）；该参数对 upstream 不生效，只用于固定配对实验标签。分析脚本会拒绝把不同策略档位混入同一份汇总。必须完成同机、同 trace、同 seed 的新配对后，才能评价该档位。
