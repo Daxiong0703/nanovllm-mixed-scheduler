@@ -11,6 +11,12 @@ license = "MIT"
 authors = [{name = "Internship Project"}]
 dependencies = []
 
+[project.optional-dependencies]
+service = [
+  "fastapi==0.136.3",
+  "uvicorn[standard]==0.54.0",
+]
+
 [tool.setuptools.packages.find]
 where = ["src"]
 
