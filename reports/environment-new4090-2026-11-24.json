@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "measured_at": "2026-11-24T14:04:54.482646+00:00",
+  "platform": "Linux-6.12.101-compshare-x86_64-with-glibc2.35",
+  "python": "3.10.16 (main, Dec 11 2024, 16:24:50) [GCC 11.2.0]",
+  "python_executable": "/usr/local/miniconda3/envs/py310/bin/python",
+  "logical_cpus": 14,
+  "commands": {
+    "nvidia_smi": {
+      "available": true,
+      "path": "/usr/bin/nvidia-smi",
+      "exit_code": 0,
+      "output": "Tue Nov 24 14:04:52 2026       \n+-----------------------------------------------------------------------------------------+\n| NVIDIA-SMI 610.57.04              KMD Version: 610.57.04     CUDA UMD Version: 13.3     |\n+-----------------------------------------+------------------------+----------------------+\n| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |\n| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |\n|                                         |                        |               MIG M. |\n|=========================================+========================+======================|\n|   0  NVIDIA GeForce RTX 4090        Off |   00000000:01:00.0 Off |                  Off |\n| 67%   29C    P8             30W /  450W |       1MiB /  24564MiB |      0%      Default |\n|                                         |                        |                  N/A |\n+-----------------------------------------+------------------------+----------------------+\n\n+-----------------------------------------------------------------------------------------+\n| Processes:                                                                              |\n|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |\n|        ID   ID                                                               Usage      |\n|=========================================================================================|\n|  No running processes found                                                             |\n+-----------------------------------------------------------------------------------------+"
+    },
+    "nvcc": {
+      "available": false,
+      "path": null,
+      "output": null
+    },
+    "docker": {
+      "available": false,
+      "path": null,
+      "output": null
+    },
+    "java": {
+      "available": false,
+      "path": null,
+      "output": null
+    },
+    "maven": {
+      "available": false,
+      "path": null,
+      "output": null
+    },
+    "git": {
+      "available": true,
+      "path": "/usr/bin/git",
+      "exit_code": 0,
+      "output": "git version 2.34.1"
+    }
+  },
+  "packages": {
+    "torch": {
+      "available": true,
+      "version": "2.7.0+cu126",
+      "cuda_available": true,
+      "cuda_version": "12.6",
+      "gpu_name": "NVIDIA GeForce RTX 4090",
+      "gpu_total_memory_bytes": 25280839680,
+      "gpu_capability": [
+        8,
+        9
+      ]
+    },
+    "nanovllm": {
+      "available": true,
+      "version": "0.2.0"
+    },
+    "transformers": {
+      "available": true,
+      "version": "4.57.3"
+    },
+    "flash_attn": {
+      "available": true,
+      "version": "2.8.3"
+    },
+    "triton": {
+      "available": true,
+      "version": "3.3.0"
+    },
+    "xxhash": {
+      "available": false
+    },
+    "pytest": {
+      "available": false
+    }
+  }
+}

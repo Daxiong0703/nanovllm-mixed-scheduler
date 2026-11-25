@@ -98,7 +98,9 @@ python scripts/serve.py \
 
 服务暴露 `GET /health/ready` 和 `POST /v1/generate-batch`。每批请求在一个引擎内共同调度，可选择 `upstream`、`latency` 或 `balanced`，返回每条请求的 TTFT、平均 ITL、总耗时、输入/输出 token 数与批次 KV block 峰值。策略只会在引擎空闲且 KV blocks 全部释放时切换，请求通过进程内锁串行进入 GPU 引擎。
 
-该服务的契约、策略切换与资源不变量已通过 CPU 替身测试；本轮没有重新租 GPU 运行常驻 HTTP 服务，所以服务化链路暂时不能新增任何 GPU 性能结论。既有性能数字仍只来自 `artifacts/cloud-rtx4090-2026-11-16/` 中的配对实验。
+该服务除 CPU 替身测试外，已在 2026-11-24 的真实 RTX 4090、Nano-vLLM 0.2.0、Qwen3-0.6B 环境中启动并完成验证：ready 健康检查成功，两次真实 `POST /v1/generate-batch` 均返回 HTTP 200，且在引擎空闲和 KV blocks 释放后从 `upstream` 切换到 `latency` 成功。新环境、GPU 冒烟 JSON 与服务日志分别保存在 `reports/environment-new4090-2026-11-24.json`、`reports/gpu-service-smoke-upstream-new4090.json` 和 `reports/gpu-service-new4090-2026-11-24.txt`。两次 HTTP 调用分别经历冷/热状态，不能当作策略性能对比；既有正式性能结论仍只来自 `artifacts/cloud-rtx4090-2026-11-16/` 中的三组配对实验。
+
+项目二 Worker 已实际切换到该 `nano_vllm` 服务并通过健康检查，但云实例关机后 GPU 被归还资源池，最终的“控制面提交 -> RabbitMQ -> Worker -> GPU -> 结果回调”任务尚未执行。该项将在实例重新获得 GPU 后补跑，在此之前不把跨项目真实 GPU 全链路记为完成。
 
 如需复测 `balanced` 候选，把两条配对命令都加上
 `--adaptive-preset balanced`，并把输出放入独立目录（例如 `reports/balanced/`）；该参数对 upstream 不生效，只用于固定配对实验标签。分析脚本会拒绝把不同策略档位混入同一份汇总。必须完成同机、同 trace、同 seed 的新配对后，才能评价该档位。

@@ -1,6 +1,6 @@
 # 本地测试与实测记录
 
-初始实验日期：2026-11-16；策略档复核日期：2026-11-20。本地机器记录见 `reports/environment.json`；云端机器与完整依赖记录见 `artifacts/cloud-rtx4090-2026-11-16/reports/`。
+初始实验日期：2026-11-16；策略档复核日期：2026-11-20；服务化 GPU 复核日期：2026-11-24。本地机器记录见 `reports/environment.json`；首轮云端机器与完整依赖记录见 `artifacts/cloud-rtx4090-2026-11-16/reports/`，新实例环境见 `reports/environment-new4090-2026-11-24.json`。
 
 ## 正确性测试
 
@@ -47,6 +47,16 @@ python scripts/benchmark_control_plane.py --requests 250 --rounds 5
 同一云端环境再次运行正确性测试，6/6 通过（0.003 秒）。这个耗时仅是 CPU 单元测试墙钟时间，不能作为 GPU 性能结论。
 
 `scripts/benchmark_gpu.py` 已采集逐请求 TTFT、ITL、吞吐、CUDA Event、KV block 与显存；正式实验对 upstream/adaptive 使用相同 seed 与负载交叉运行三组。
+
+### 新实例常驻服务 GPU 复核（2026-11-24）
+
+在另一台实际分配到的单卡 NVIDIA GeForce RTX 4090（24,564 MiB）实例上重新部署当前代码。环境快照记录 Python 3.10.16、PyTorch 2.7.0+cu126、CUDA runtime 12.6、Triton 3.3.0、FlashAttention 2.8.3、Transformers 4.57.3 和 Nano-vLLM 0.2.0；锁定的 Nano-vLLM 提交仍为 `bb823b3e06983d71485a8e1f23715ebd87d98ef8`。当前代码在该实例上 13/13 单元测试通过（0.006 秒），随后下载并加载 Qwen3-0.6B。
+
+服务启动前用 upstream 做了 1 个非计时预热请求和 5 个计时请求的真实 GPU 冒烟：共输出 105 tokens，墙钟 3.013595 秒，34.842108 token/s；TTFT p50/p95 为 1398.950/1399.064 ms，ITL p50/p95 为 32.523/33.620 ms，PyTorch 峰值分配 22,115,566,080 bytes，KV block 峰值 10。完整逐请求与 CUDA Event 数据位于 `reports/gpu-service-smoke-upstream-new4090.json`，文件 SHA-256 为 `0F2F87CEE2D3B0755499085F8F134AE8FD4832DAB5EB6420671947DF1A738FC4`。这是一轮服务部署前的冒烟证据，不是新的策略配对实验。
+
+随后以同一模型启动常驻 FastAPI 服务，`GET /health/ready` 返回 ready，服务实际处理两次 `POST /v1/generate-batch` 并均返回 HTTP 200；一次选择 `upstream`，另一次在引擎空闲且 KV blocks 释放后切换到 `latency`。服务日志已保存为 `reports/gpu-service-new4090-2026-11-24.txt`。两次请求的运行顺序包含冷启动和热启动差异，因此其延迟不能用于比较两种策略的优劣；本节只证明当前代码能够在真实 Nano-vLLM/CUDA 引擎上启动常驻服务、完成推理和安全切换策略。
+
+项目二 Worker 随后以 `MODEL_BACKEND=nano_vllm` 连接该服务并通过健康检查。提交最终的 RabbitMQ 端到端任务前，云实例关机将 GPU 归还资源池且库存耗尽，因此“控制面提交 -> RabbitMQ -> Worker -> GPU 服务 -> 结果回调”最后一条完整链路尚未实测，不能记为已完成。
 
 ### 上游调度器冒烟运行（非正式对比）
 
