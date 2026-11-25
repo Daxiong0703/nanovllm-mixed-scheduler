@@ -1,0 +1,25 @@
+{
+  "captured_at_utc": "2026-11-25T11:32:15Z",
+  "hostname": "cpod-1y3jrx0n2rjc",
+  "gpu": {
+    "name": "NVIDIA GeForce RTX 4090",
+    "memory_total_mib": 24564,
+    "driver_version": "610.57.04"
+  },
+  "python": "3.10.16",
+  "pytorch": "2.7.0+cu126",
+  "cuda_runtime": "12.6",
+  "triton": "3.3.0",
+  "flash_attention": "2.8.3",
+  "transformers": "4.57.3",
+  "nano_vllm": "0.2.0",
+  "torch_cuda_available": true,
+  "model": "/workspace/models/Qwen3-0.6B",
+  "service": {
+    "listen": "127.0.0.1:8001",
+    "max_model_len": 2048,
+    "max_num_batched_tokens": 2048,
+    "max_num_seqs": 128
+  },
+  "scope": "Environment snapshot for the 2026-11-25 functional cross-project GPU task; not a performance comparison."
+}

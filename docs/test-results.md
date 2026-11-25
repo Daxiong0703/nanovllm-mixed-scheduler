@@ -1,6 +1,6 @@
 # 本地测试与实测记录
 
-初始实验日期：2026-11-16；策略档复核日期：2026-11-20；服务化 GPU 复核日期：2026-11-24。本地机器记录见 `reports/environment.json`；首轮云端机器与完整依赖记录见 `artifacts/cloud-rtx4090-2026-11-16/reports/`，新实例环境见 `reports/environment-new4090-2026-11-24.json`。
+初始实验日期：2026-11-16；策略档复核日期：2026-11-20；服务化 GPU 复核日期：2026-11-24；跨项目全链路日期：2026-11-25。本地机器记录见 `reports/environment.json`；首轮云端机器与完整依赖记录见 `artifacts/cloud-rtx4090-2026-11-16/reports/`，新实例环境见 `reports/environment-new4090-2026-11-24.json`，全链路环境快照见 `reports/environment-gpu-e2e-2026-11-25.json`。
 
 ## 正确性测试
 
@@ -10,7 +10,7 @@
 python -m unittest discover -s tests -v
 ```
 
-当前代码结果：13/13 通过（2026-11-22 本机复跑 0.035 秒）。其中 8 项覆盖短请求绕过长请求、decode 进度上界、老化防饥饿、不可分配大请求不阻塞小请求、完成后 KV blocks 全部释放、对空闲 Nano-vLLM 引擎的安全调度器替换，以及两个命名策略档的显式差异与 `balanced` 更早提升老化长请求；2 项验证旧报告确定性标记为 `latency` 并拒绝混合不同策略档；新增 3 项验证服务批量顺序与运行指标、空闲期策略切换、非法参数和已占用 KV blocks 的拒绝路径。2026-11-16 回收到云端的历史代码版本当时是 6/6；新增用例均为 CPU 确定性测试，不构成新的 GPU 性能数据。
+当前代码结果：13/13 通过（2026-11-25 本机复跑 0.031 秒）。其中 8 项覆盖短请求绕过长请求、decode 进度上界、老化防饥饿、不可分配大请求不阻塞小请求、完成后 KV blocks 全部释放、对空闲 Nano-vLLM 引擎的安全调度器替换，以及两个命名策略档的显式差异与 `balanced` 更早提升老化长请求；2 项验证旧报告确定性标记为 `latency` 并拒绝混合不同策略档；新增 3 项验证服务批量顺序与运行指标、空闲期策略切换、非法参数和已占用 KV blocks 的拒绝路径。2026-11-16 回收到云端的历史代码版本当时是 6/6；新增用例均为 CPU 确定性测试，不构成新的 GPU 性能数据。
 
 ## CPU 控制面基准
 
@@ -56,7 +56,13 @@ python scripts/benchmark_control_plane.py --requests 250 --rounds 5
 
 随后以同一模型启动常驻 FastAPI 服务，`GET /health/ready` 返回 ready，服务实际处理两次 `POST /v1/generate-batch` 并均返回 HTTP 200；一次选择 `upstream`，另一次在引擎空闲且 KV blocks 释放后切换到 `latency`。服务日志已保存为 `reports/gpu-service-new4090-2026-11-24.txt`。两次请求的运行顺序包含冷启动和热启动差异，因此其延迟不能用于比较两种策略的优劣；本节只证明当前代码能够在真实 Nano-vLLM/CUDA 引擎上启动常驻服务、完成推理和安全切换策略。
 
-项目二 Worker 随后以 `MODEL_BACKEND=nano_vllm` 连接该服务并通过健康检查。提交最终的 RabbitMQ 端到端任务前，云实例关机将 GPU 归还资源池且库存耗尽，因此“控制面提交 -> RabbitMQ -> Worker -> GPU 服务 -> 结果回调”最后一条完整链路尚未实测，不能记为已完成。
+项目二 Worker 随后以 `MODEL_BACKEND=nano_vllm` 连接该服务并通过健康检查。实例曾因关机归还 GPU 而暂时无法补跑最终任务，但在 2026-11-25 恢复 RTX 4090 后已完成最后一条真实链路。
+
+### 跨项目真实 GPU 全链路（2026-11-25）
+
+项目二七服务环境中的控制面提交任务 `a907b78e-ccdb-4857-8090-44c93a393da1`，状态依次为 `QUEUED -> DISPATCHED -> COMPLETED`。RabbitMQ 将任务交给 FastAPI Worker，Worker 经 SSH 隧道调用本项目的 Qwen3-0.6B 服务，服务日志记录一次 `POST /v1/generate-batch` HTTP 200，随后结果成功回调控制面。
+
+两条预测均返回 `scheduler_policy=latency`、16 个输出 token 和 `peak_kv_blocks=2`；模型内部 TTFT 为 1,239.708/1,239.589 ms，总耗时为 1,742.075/1,741.956 ms，脚本观察的平台墙钟为 2,734.0 ms。平台原始报告位于 `../../multitenant-llm-platform/reports/gpu-e2e-2026-11-25.json`，服务日志位于 `../reports/gpu-service-e2e-2026-11-25.txt`。这只有两条功能样本，且经历单次运行状态，不用于与 upstream 比较，也不外推为平台吞吐或模型质量。
 
 ### 上游调度器冒烟运行（非正式对比）
 
