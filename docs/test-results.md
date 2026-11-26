@@ -62,7 +62,7 @@ python scripts/benchmark_control_plane.py --requests 250 --rounds 5
 
 项目二七服务环境中的控制面提交任务 `a907b78e-ccdb-4857-8090-44c93a393da1`，状态依次为 `QUEUED -> DISPATCHED -> COMPLETED`。RabbitMQ 将任务交给 FastAPI Worker，Worker 经 SSH 隧道调用本项目的 Qwen3-0.6B 服务，服务日志记录一次 `POST /v1/generate-batch` HTTP 200，随后结果成功回调控制面。
 
-两条预测均返回 `scheduler_policy=latency`、16 个输出 token 和 `peak_kv_blocks=2`；模型内部 TTFT 为 1,239.708/1,239.589 ms，总耗时为 1,742.075/1,741.956 ms，脚本观察的平台墙钟为 2,734.0 ms。平台原始报告位于 `../../multitenant-llm-platform/reports/gpu-e2e-2026-11-25.json`，服务日志位于 `../reports/gpu-service-e2e-2026-11-25.txt`。这只有两条功能样本，且经历单次运行状态，不用于与 upstream 比较，也不外推为平台吞吐或模型质量。
+两条预测均返回 `scheduler_policy=latency`、16 个输出 token 和 `peak_kv_blocks=2`；模型内部 TTFT 为 1,239.708/1,239.589 ms，总耗时为 1,742.075/1,741.956 ms，脚本观察的平台墙钟为 2,734.0 ms。平台原始报告保存在配套仓库 `multitenant-llm-platform` 的 `reports/gpu-e2e-2026-11-25.json`，服务日志位于 `../reports/gpu-service-e2e-2026-11-25.txt`。这只有两条功能样本，且经历单次运行状态，不用于与 upstream 比较，也不外推为平台吞吐或模型质量。
 
 ### 上游调度器冒烟运行（非正式对比）
 

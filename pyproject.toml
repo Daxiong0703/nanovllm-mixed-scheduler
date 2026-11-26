@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Adaptive phase scheduler and reproducible mixed-workload benchmarks for Nano-vLLM"
 requires-python = ">=3.10"
 license = "MIT"
-authors = [{name = "Internship Project"}]
+authors = [{name = "Yuxin He"}]
 dependencies = []
 
 [project.optional-dependencies]
