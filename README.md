@@ -5,6 +5,7 @@
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
 ![GPU](https://img.shields.io/badge/GPU-RTX%204090-76B900?logo=nvidia&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-green.svg)
+[![CPU tests](https://github.com/Daxiong0703/nanovllm-mixed-scheduler/actions/workflows/ci.yml/badge.svg)](https://github.com/Daxiong0703/nanovllm-mixed-scheduler/actions/workflows/ci.yml)
 
 本项目针对 Nano-vLLM 在长 prompt、短 prompt 与正在 decode 的请求共同存在时的调度问题，实现一个与当前上游接口兼容的自适应分阶段调度器，并提供 CPU 正确性测试、控制面实测和真实 GPU 基准脚本。
 
@@ -120,7 +121,7 @@ python scripts/serve.py \
 
 该服务除 CPU 替身测试外，已在 2026-11-24 的真实 RTX 4090、Nano-vLLM 0.2.0、Qwen3-0.6B 环境中启动并完成验证：ready 健康检查成功，两次真实 `POST /v1/generate-batch` 均返回 HTTP 200，且在引擎空闲和 KV blocks 释放后从 `upstream` 切换到 `latency` 成功。新环境、GPU 冒烟 JSON 与服务日志分别保存在 `reports/environment-new4090-2026-11-24.json`、`reports/gpu-service-smoke-upstream-new4090.json` 和 `reports/gpu-service-new4090-2026-11-24.txt`。两次 HTTP 调用分别经历冷/热状态，不能当作策略性能对比；既有正式性能结论仍只来自 `artifacts/cloud-rtx4090-2026-11-16/` 中的三组配对实验。
 
-2026-11-25 实例恢复 RTX 4090 后，配套仓库 `multitenant-llm-platform` 的 Worker 再次切换到该 `nano_vllm` 服务，并完成“控制面提交 -> RabbitMQ -> Worker -> GPU -> 结果回调”真实任务。任务 `a907b78e-ccdb-4857-8090-44c93a393da1` 到达 `COMPLETED`，两条结果均携带实际 `latency` 策略、TTFT、ITL、token 数和 KV block 峰值。平台原始报告保存在配套仓库的 `reports/gpu-e2e-2026-11-25.json`，本服务日志位于 `reports/gpu-service-e2e-2026-11-25.txt`。该运行只作为跨项目功能证据，不加入策略性能对比。
+2026-11-25 实例恢复 RTX 4090 后，配套仓库 [`multitenant-llm-platform`](https://github.com/Daxiong0703/multitenant-llm-platform) 的 Worker 再次切换到该 `nano_vllm` 服务，并完成“控制面提交 -> RabbitMQ -> Worker -> GPU -> 结果回调”真实任务。任务 `a907b78e-ccdb-4857-8090-44c93a393da1` 到达 `COMPLETED`，两条结果均携带实际 `latency` 策略、TTFT、ITL、token 数和 KV block 峰值。平台原始报告保存在配套仓库的 `reports/gpu-e2e-2026-11-25.json`，本服务日志位于 `reports/gpu-service-e2e-2026-11-25.txt`。该运行只作为跨项目功能证据，不加入策略性能对比。
 
 如需复测 `balanced` 候选，把两条配对命令都加上
 `--adaptive-preset balanced`，并把输出放入独立目录（例如 `reports/balanced/`）；该参数对 upstream 不生效，只用于固定配对实验标签。分析脚本会拒绝把不同策略档位混入同一份汇总。必须完成同机、同 trace、同 seed 的新配对后，才能评价该档位。
